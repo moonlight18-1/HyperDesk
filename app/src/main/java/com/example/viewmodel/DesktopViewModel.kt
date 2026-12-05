@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -110,11 +111,11 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
     )
 
     private val baseDataFlow = combine(
-        prefsRepo.configFlow,
-        prefsRepo.desktopShortcutTokensFlow,
-        prefsRepo.taskbarPinnedTokensFlow,
-        prefsRepo.hiddenPackagesFlow,
-        prefsRepo.customLabelsFlow
+        prefsRepo.configFlow.onStart { emit(DesktopConfig()) },
+        prefsRepo.desktopShortcutTokensFlow.onStart { emit(DesktopPreferencesRepository.DEFAULT_DESKTOP_TOKENS) },
+        prefsRepo.taskbarPinnedTokensFlow.onStart { emit(DesktopPreferencesRepository.DEFAULT_TASKBAR_TOKENS) },
+        prefsRepo.hiddenPackagesFlow.onStart { emit(emptySet()) },
+        prefsRepo.customLabelsFlow.onStart { emit(emptyMap()) }
     ) { config, desktopTokens, taskbarTokens, hiddenPkgs, customLabels ->
         PersistedBundle(config, desktopTokens, taskbarTokens, hiddenPkgs, customLabels)
     }

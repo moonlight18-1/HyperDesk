@@ -16,10 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -192,7 +192,7 @@ fun TaskManagerWindow(
                                 )
                             }
                             IconButton(onClick = { onFocusWindow(win.id) }) {
-                                Icon(Icons.Rounded.OpenInNew, contentDescription = "Focus window")
+                                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Focus window")
                             }
                             IconButton(onClick = { onCloseWindow(win.id) }) {
                                 Icon(Icons.Rounded.Close, contentDescription = "End task")

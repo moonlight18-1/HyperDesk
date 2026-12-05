@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SaveAs
 import androidx.compose.material3.AlertDialog
@@ -71,7 +71,7 @@ fun NotepadWindow(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onNewFile) {
-                Icon(Icons.Rounded.NoteAdd, contentDescription = "New Document")
+                Icon(Icons.AutoMirrored.Rounded.NoteAdd, contentDescription = "New Document")
             }
             IconButton(
                 onClick = onSave,

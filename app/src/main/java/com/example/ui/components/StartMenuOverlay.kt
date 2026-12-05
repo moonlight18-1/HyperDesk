@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -120,7 +121,8 @@ fun StartMenuOverlay(
         modifier = modifier
             .widthIn(max = 520.dp)
             .fillMaxWidth()
-            .heightIn(max = 540.dp)
+            .fillMaxHeight(0.86f)
+            .heightIn(max = 520.dp)
             .shadow(20.dp, RoundedCornerShape(18.dp))
             .border(
                 1.dp,

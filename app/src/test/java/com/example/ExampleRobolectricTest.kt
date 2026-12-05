@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -34,10 +35,14 @@ class ExampleRobolectricTest {
     fun `start menu opens and launches terminal window`() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("start_menu_button").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("start_menu_panel").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("start_menu_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("start_pc_TERMINAL").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("window_TERMINAL").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("window_TERMINAL").assertIsDisplayed()
     }
 

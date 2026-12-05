@@ -19,10 +19,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -149,7 +149,7 @@ fun DesktopIconGrid(
                 ) {
                     DropdownMenuItem(
                         text = { Text("Open") },
-                        leadingIcon = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) },
                         onClick = { onOpenShortcut(shortcut) }
                     )
                     val isPinnedTaskbar = shortcut.id in taskbarPinnedIds

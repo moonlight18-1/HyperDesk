@@ -43,7 +43,7 @@ class AppRepository(private val context: Context) {
                 val pkg = resolveInfo.activityInfo.packageName
                 val appInfo = resolveInfo.activityInfo.applicationInfo
                 val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                val label = resolveInfo.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrBlank() } ?: pkg
+                val label = resolveInfo.loadLabel(pm).toString().trim().ifBlank { pkg }
                 val versionName = runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0L)).versionName

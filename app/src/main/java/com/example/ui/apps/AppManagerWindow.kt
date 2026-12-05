@@ -21,11 +21,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -232,7 +232,7 @@ fun AppManagerWindow(
                             }
                         }
                         IconButton(onClick = { onLaunchApp(app.packageName) }) {
-                            Icon(Icons.Rounded.OpenInNew, contentDescription = "Launch app")
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Launch app")
                         }
                     }
                 }
