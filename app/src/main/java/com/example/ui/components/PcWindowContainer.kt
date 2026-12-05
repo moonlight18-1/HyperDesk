@@ -98,7 +98,7 @@ fun PcWindowContainer(
     }
     val surfaceBg = MaterialTheme.colorScheme.surface.copy(alpha = config.glassOpacity)
 
-    Surface(
+    Box(
         modifier = Modifier
             .offset {
                 IntOffset(
@@ -108,20 +108,24 @@ fun PcWindowContainer(
             }
             .size(width = resolvedW.dp, height = resolvedH.dp)
             .zIndex(window.zIndex.toFloat())
-            .shadow(
-                elevation = if (isFocused) 18.dp else 8.dp,
-                shape = RoundedCornerShape(cornerDp)
-            )
-            .clip(RoundedCornerShape(cornerDp))
-            .border(1.dp, borderColor, RoundedCornerShape(cornerDp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onFocus
-            )
-            .testTag("window_${window.appType.name}"),
-        color = surfaceBg
+            .testTag("window_${window.appType.name}")
     ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .shadow(
+                    elevation = if (isFocused) 18.dp else 8.dp,
+                    shape = RoundedCornerShape(cornerDp)
+                )
+                .clip(RoundedCornerShape(cornerDp))
+                .border(1.dp, borderColor, RoundedCornerShape(cornerDp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onFocus
+                ),
+            color = surfaceBg
+        ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Draggable Title Bar
@@ -233,6 +237,7 @@ fun PcWindowContainer(
                     )
                 }
             }
+        }
         }
     }
 }

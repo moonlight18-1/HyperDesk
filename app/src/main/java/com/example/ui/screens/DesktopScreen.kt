@@ -130,16 +130,22 @@ fun DesktopScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .then(workspaceInsetModifier)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        viewModel.selectShortcut(null)
-                        viewModel.closeTransientOverlays()
-                    }
             ) {
                 val wsWidthDp = maxWidth
                 val wsHeightDp = maxHeight
+
+                // Empty desktop tap catcher behind icons and windows
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            viewModel.selectShortcut(null)
+                            viewModel.closeTransientOverlays()
+                        }
+                )
 
                 // Desktop Icons Grid
                 DesktopIconGrid(

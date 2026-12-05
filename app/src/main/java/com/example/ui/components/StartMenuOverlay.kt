@@ -114,23 +114,27 @@ fun StartMenuOverlay(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = (config.glassOpacity + 0.08f).coerceAtMost(0.98f)),
-        tonalElevation = 14.dp,
+    Box(
         modifier = modifier
             .widthIn(max = 520.dp)
             .fillMaxWidth()
             .fillMaxHeight(0.86f)
             .heightIn(max = 520.dp)
-            .shadow(20.dp, RoundedCornerShape(18.dp))
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
-                RoundedCornerShape(18.dp)
-            )
             .testTag("start_menu_panel")
     ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = (config.glassOpacity + 0.08f).coerceAtMost(0.98f)),
+            tonalElevation = 14.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .shadow(20.dp, RoundedCornerShape(18.dp))
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
+                    RoundedCornerShape(18.dp)
+                )
+        ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Search Box
             OutlinedTextField(
@@ -399,6 +403,7 @@ fun StartMenuOverlay(
                     )
                 }
             }
+        }
         }
     }
 }
