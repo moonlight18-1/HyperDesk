@@ -1,0 +1,291 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.FilterNone
+import androidx.compose.material.icons.rounded.HorizontalRule
+import androidx.compose.material.icons.rounded.VerticalSplit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.example.model.DesktopConfig
+import com.example.model.DesktopWindow
+import com.example.model.WindowMode
+import com.example.ui.theme.WindowCloseRed
+import com.example.ui.theme.WindowMaximizeGreen
+import com.example.ui.theme.WindowMinimizeAmber
+import kotlin.math.roundToInt
+
+@Composable
+fun PcWindowContainer(
+    window: DesktopWindow,
+    isFocused: Boolean,
+    workspaceWidthDp: Dp,
+    workspaceHeightDp: Dp,
+    config: DesktopConfig,
+    onFocus: () -> Unit,
+    onMinimize: () -> Unit,
+    onToggleMaximize: () -> Unit,
+    onSnap: (WindowMode) -> Unit,
+    onClose: () -> Unit,
+    onDrag: (dxDp: Float, dyDp: Float) -> Unit,
+    onResize: (dwDp: Float, dhDp: Float) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val density = LocalDensity.current
+    val maxW = workspaceWidthDp.value
+    val maxH = workspaceHeightDp.value
+
+    val (resolvedX, resolvedY, resolvedW, resolvedH) = when (window.windowMode) {
+        WindowMode.MAXIMIZED -> Quad(0f, 0f, maxW, maxH)
+        WindowMode.SNAP_LEFT -> Quad(0f, 0f, (maxW / 2f).coerceAtLeast(220f), maxH)
+        WindowMode.SNAP_RIGHT -> {
+            val half = (maxW / 2f).coerceAtLeast(220f)
+            Quad((maxW - half).coerceAtLeast(0f), 0f, half, maxH)
+        }
+        WindowMode.FLOATING -> {
+            val clampedW = window.widthDp.coerceAtMost((maxW - 12f).coerceAtLeast(260f))
+            val clampedH = window.heightDp.coerceAtMost((maxH - 12f).coerceAtLeast(260f))
+            val clampedX = window.offsetX.coerceIn(0f, (maxW - clampedW).coerceAtLeast(0f))
+            val clampedY = window.offsetY.coerceIn(0f, (maxH - clampedH).coerceAtLeast(0f))
+            Quad(clampedX, clampedY, clampedW, clampedH)
+        }
+    }
+
+    val cornerDp = if (window.windowMode == WindowMode.MAXIMIZED) 0.dp else config.windowCornerRadiusDp.dp
+    val borderColor = if (isFocused) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+    }
+    val surfaceBg = MaterialTheme.colorScheme.surface.copy(alpha = config.glassOpacity)
+
+    Surface(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    x = with(density) { resolvedX.dp.roundToPx() },
+                    y = with(density) { resolvedY.dp.roundToPx() }
+                )
+            }
+            .size(width = resolvedW.dp, height = resolvedH.dp)
+            .zIndex(window.zIndex.toFloat())
+            .shadow(
+                elevation = if (isFocused) 18.dp else 8.dp,
+                shape = RoundedCornerShape(cornerDp)
+            )
+            .clip(RoundedCornerShape(cornerDp))
+            .border(1.dp, borderColor, RoundedCornerShape(cornerDp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onFocus
+            )
+            .testTag("window_${window.appType.name}"),
+        color = surfaceBg
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Draggable Title Bar
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .background(
+                            if (isFocused) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                        )
+                        .pointerInput(window.id, maxW, maxH) {
+                            detectDragGestures(
+                                onDragStart = { onFocus() },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    val dxDp = with(density) { dragAmount.x.toDp().value }
+                                    val dyDp = with(density) { dragAmount.y.toDp().value }
+                                    onDrag(dxDp, dyDp)
+                                }
+                            )
+                        }
+                        .padding(horizontal = 10.dp)
+                ) {
+                    PcAppBadge(appType = window.appType, size = 24.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = window.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (maxW >= 460f) {
+                            WindowCaptionIconButton(
+                                icon = Icons.Rounded.VerticalSplit,
+                                contentDescription = "Snap window left",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                onClick = { onSnap(WindowMode.SNAP_LEFT) },
+                                tag = "snap_left_${window.id}"
+                            )
+                        }
+                        WindowCircleButton(
+                            color = WindowMinimizeAmber,
+                            icon = Icons.Rounded.HorizontalRule,
+                            contentDescription = "Minimize window",
+                            onClick = onMinimize,
+                            tag = "minimize_${window.appType.name}"
+                        )
+                        WindowCircleButton(
+                            color = WindowMaximizeGreen,
+                            icon = if (window.windowMode == WindowMode.MAXIMIZED) Icons.Rounded.FilterNone else Icons.Rounded.CropSquare,
+                            contentDescription = "Maximize or restore window",
+                            onClick = onToggleMaximize,
+                            tag = "maximize_${window.appType.name}"
+                        )
+                        WindowCircleButton(
+                            color = WindowCloseRed,
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Close window",
+                            onClick = onClose,
+                            tag = "close_${window.appType.name}"
+                        )
+                    }
+                }
+
+                // App Window Body
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    content()
+                }
+            }
+
+            // Bottom-Right Resize Grip (only in floating mode)
+            if (window.windowMode == WindowMode.FLOATING) {
+                Box(
+                    contentAlignment = Alignment.BottomEnd,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(26.dp)
+                        .pointerInput(window.id, maxW, maxH) {
+                            detectDragGestures(
+                                onDragStart = { onFocus() },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    val dwDp = with(density) { dragAmount.x.toDp().value }
+                                    val dhDp = with(density) { dragAmount.y.toDp().value }
+                                    onResize(dwDp, dhDp)
+                                }
+                            )
+                        }
+                        .padding(3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragHandle,
+                        contentDescription = "Resize window",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WindowCircleButton(
+    color: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tag: String
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.20f))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = color,
+            modifier = Modifier.size(14.dp)
+        )
+    }
+}
+
+@Composable
+private fun WindowCaptionIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit,
+    tag: String
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+private data class Quad(val x: Float, val y: Float, val w: Float, val h: Float)

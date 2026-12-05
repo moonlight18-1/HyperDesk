@@ -1,0 +1,6 @@
+{
+  "name": "HyperDesk",
+  "description": "A customizable PC desktop launcher and multi-window environment for Android featuring a Start Menu, taskbar, file explorer, terminal, task manager, browser, notepad, and app manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
