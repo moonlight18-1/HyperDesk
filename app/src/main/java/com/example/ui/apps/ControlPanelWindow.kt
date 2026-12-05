@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.AccentPreset
+import com.example.model.AndroidLaunchMode
 import com.example.model.DesktopConfig
 import com.example.model.DisplayResolutionPreset
 import com.example.model.IconSizePreset
@@ -132,6 +133,8 @@ fun ControlPanelWindow(
     onSetShowClockSeconds: (Boolean) -> Unit,
     onSetShowLockScreenOnStart: (Boolean) -> Unit,
     onSetUserName: (String) -> Unit,
+    onSetAndroidLaunchMode: (AndroidLaunchMode) -> Unit,
+    onOpenAddAppsDialog: () -> Unit,
     onOpenHomeLauncherSettings: () -> Unit,
     onLockDesktop: () -> Unit,
     onResetLayout: () -> Unit
@@ -812,6 +815,49 @@ fun ControlPanelWindow(
 
                         SettingsTab.APPS -> {
                             item {
+                                SettingsSectionCard(title = "In-App Android Window Mode") {
+                                    Text(
+                                        text = "Choose how installed Android apps open inside HyperDesk:",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                    ) {
+                                        AndroidLaunchMode.entries.forEach { mode ->
+                                            FilterChip(
+                                                selected = config.androidLaunchMode == mode,
+                                                onClick = { onSetAndroidLaunchMode(mode) },
+                                                label = { Text(mode.displayName) },
+                                                modifier = Modifier.testTag("launch_mode_${mode.name}")
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = config.androidLaunchMode.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Button(
+                                        onClick = onOpenAddAppsDialog,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("settings_add_device_apps_btn")
+                                    ) {
+                                        Icon(Icons.Rounded.DesktopWindows, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Add Device Apps to Desktop")
+                                    }
+                                }
+                            }
+
+                            item {
                                 SettingsSectionCard(title = "Android & PC App Management") {
                                     Text(
                                         text = if (telemetry.isDefaultHomeLauncher) {
@@ -823,15 +869,6 @@ fun ControlPanelWindow(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    Button(
-                                        onClick = onOpenHomeLauncherSettings,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(Icons.Rounded.Home, contentDescription = null)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Set Default Home Launcher")
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
                                     FilledTonalButton(
                                         onClick = { onOpenPcApp(PcAppType.APP_MANAGER) },
                                         modifier = Modifier.fillMaxWidth()
@@ -839,6 +876,15 @@ fun ControlPanelWindow(
                                         Icon(Icons.Rounded.Apps, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Open Installed Apps Manager")
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = onOpenHomeLauncherSettings,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Rounded.Home, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Set Default Home Launcher")
                                     }
                                 }
                             }
@@ -895,7 +941,7 @@ fun ControlPanelWindow(
                             item {
                                 SettingsSectionCard(title = "About HyperDesk") {
                                     Text(
-                                        text = "HyperDesk PC Launcher v1.0",
+                                        text = "HyperDesk PC Launcher v1.2",
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))

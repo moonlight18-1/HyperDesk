@@ -42,6 +42,7 @@ fun PcAppType.iconVector(): ImageVector = when (this) {
     PcAppType.CALCULATOR -> Icons.Rounded.Calculate
     PcAppType.APP_MANAGER -> Icons.Rounded.Apps
     PcAppType.SETTINGS -> Icons.Rounded.Settings
+    PcAppType.ANDROID_APP -> Icons.Rounded.Apps
 }
 
 fun PcAppType.gradientColors(): Pair<Color, Color> = when (this) {
@@ -53,6 +54,7 @@ fun PcAppType.gradientColors(): Pair<Color, Color> = when (this) {
     PcAppType.CALCULATOR -> Color(0xFFD97706) to Color(0xFFFBBF24)
     PcAppType.APP_MANAGER -> Color(0xFF6366F1) to Color(0xFF8B5CF6)
     PcAppType.SETTINGS -> Color(0xFF4B5563) to Color(0xFF6B7280)
+    PcAppType.ANDROID_APP -> Color(0xFF0EA5E9) to Color(0xFF3B82F6)
 }
 
 @Composable

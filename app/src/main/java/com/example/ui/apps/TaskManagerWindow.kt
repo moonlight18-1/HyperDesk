@@ -138,7 +138,7 @@ fun TaskManagerWindow(
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                                 )
                                 SpecRow("Device", telemetry.deviceModel)
-                                SpecRow("OS Platform", "Android ${telemetry.androidVersion} + HyperDesk 1.0")
+                                SpecRow("OS Platform", "Android ${telemetry.androidVersion} + HyperDesk 1.2")
                                 SpecRow("CPU Topology", "${telemetry.cpuCores} Logical Cores")
                                 SpecRow("Network", telemetry.networkLabel)
                                 SpecRow("System Uptime", telemetry.uptimeLabel)

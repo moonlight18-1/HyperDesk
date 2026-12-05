@@ -47,10 +47,18 @@ enum class DisplayResolutionPreset(
     CUSTOM("Custom Scale", null, "Fine-tune width and scaling manually")
 }
 
+enum class AndroidLaunchMode(val displayName: String, val description: String) {
+    IN_APP_WINDOW("In-App Window", "Open inside HyperDesk desktop window with web & multi-window controls"),
+    FREEFORM_WINDOW("Freeform Float", "Open window and launch app in Android freeform floating bounds"),
+    SPLIT_SCREEN("Split Screen", "Open beside HyperDesk using Android adjacent split-screen"),
+    FULLSCREEN("External Fullscreen", "Launch directly outside HyperDesk in fullscreen")
+}
+
 enum class PcAppType(
     val title: String,
     val shortLabel: String,
-    val description: String
+    val description: String,
+    val isUserLaunchableTool: Boolean = true
 ) {
     THIS_PC("This PC", "This PC", "Browse local storage, folders, and PC files"),
     TERMINAL("HyperShell Terminal", "Terminal", "Command-line shell with device utilities"),
@@ -59,7 +67,8 @@ enum class PcAppType(
     BROWSER("HyperWeb Browser", "Browser", "Tabbed mini web browser with bookmarks"),
     CALCULATOR("Calculator", "Calculator", "Standard calculator with history tape"),
     APP_MANAGER("App Manager", "Apps", "Manage installed Android apps, pin & launch"),
-    SETTINGS("Control Panel", "Settings", "Customize theme, wallpaper, taskbar & desktop")
+    SETTINGS("Control Panel", "Settings", "Customize theme, wallpaper, taskbar & desktop"),
+    ANDROID_APP("Android App", "App", "Hosted Android application window", isUserLaunchableTool = false)
 }
 
 enum class WindowMode {
@@ -120,7 +129,8 @@ data class DesktopConfig(
     val autoFullscreen: Boolean = true,
     val screenWidthPercent: Float = 1.0f,
     val desktopScale: Float = 1.0f,
-    val resolutionPreset: DisplayResolutionPreset = DisplayResolutionPreset.AUTO
+    val resolutionPreset: DisplayResolutionPreset = DisplayResolutionPreset.AUTO,
+    val androidLaunchMode: AndroidLaunchMode = AndroidLaunchMode.IN_APP_WINDOW
 )
 
 data class SystemTelemetry(

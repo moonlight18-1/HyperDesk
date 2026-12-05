@@ -68,7 +68,9 @@ fun AppManagerWindow(
     hiddenPackages: Set<String>,
     onRefresh: () -> Unit,
     onLaunchApp: (String) -> Unit,
+    onOpenInWindow: (String) -> Unit,
     onTogglePinDesktop: (String) -> Unit,
+    onPinMultipleDesktop: (List<String>) -> Unit,
     onTogglePinTaskbar: (String) -> Unit,
     onToggleHideApp: (String) -> Unit,
     onOpenAppInfo: (String) -> Unit,
@@ -117,9 +119,10 @@ fun AppManagerWindow(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Filter Chips
+        // Filter Chips + Quick Add All to Desktop
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
@@ -131,6 +134,19 @@ fun AppManagerWindow(
                     label = { Text(f.label) }
                 )
             }
+            FilterChip(
+                selected = false,
+                onClick = {
+                    val userTokens = installedApps
+                        .filter { !it.isSystemApp && it.packageName !in hiddenPackages }
+                        .ifEmpty { installedApps.filter { it.packageName !in hiddenPackages } }
+                        .take(12)
+                        .map { "app:${it.packageName}" }
+                    onPinMultipleDesktop(userTokens)
+                },
+                label = { Text("+ Add Apps to Desktop") },
+                modifier = Modifier.testTag("app_manager_add_all")
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -164,7 +180,7 @@ fun AppManagerWindow(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                            .clickable { onLaunchApp(app.packageName) }
+                            .clickable { onOpenInWindow(app.packageName) }
                             .padding(10.dp)
                     ) {
                         if (app.iconBitmap != null) {

@@ -2,6 +2,7 @@ package com.example.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Rect
 import android.media.AudioManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import com.example.data.DesktopPreferencesRepository
 import com.example.data.PcFileSystemRepository
 import com.example.data.SystemTelemetryRepository
 import com.example.model.AccentPreset
+import com.example.model.AndroidLaunchMode
 import com.example.model.DesktopConfig
 import com.example.model.DesktopShortcut
 import com.example.model.DesktopWindow
@@ -106,7 +108,7 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
         val notepadDirty: Boolean = false,
         val terminalCurrentDir: String = "",
         val terminalLines: List<TerminalLine> = listOf(
-            TerminalLine(1L, "HyperShell v1.0 [HyperDesk Kernel 6.8-android]", isHighlight = true),
+            TerminalLine(1L, "HyperShell v1.2 [HyperDesk Kernel 6.8-android]", isHighlight = true),
             TerminalLine(2L, "Type 'help' for available commands or 'neofetch' for system summary.")
         )
     )
@@ -258,8 +260,12 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
 
     fun openPcApp(appType: PcAppType, initialArg: String? = null) {
         closeTransientOverlays()
-        val existing = windowsFlow.value.firstOrNull { it.appType == appType }
-        if (existing != null && initialArg == null) {
+        val existing = if (appType == PcAppType.ANDROID_APP) {
+            windowsFlow.value.firstOrNull { it.appType == PcAppType.ANDROID_APP && it.initialArg == initialArg }
+        } else {
+            windowsFlow.value.firstOrNull { it.appType == appType }
+        }
+        if (existing != null && (appType == PcAppType.ANDROID_APP || initialArg == null)) {
             focusWindow(existing.id)
             return
         }
@@ -282,12 +288,18 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
             PcAppType.BROWSER -> 640f to 355f
             PcAppType.SETTINGS -> 680f to 360f
             PcAppType.THIS_PC -> 620f to 350f
+            PcAppType.ANDROID_APP -> 620f to 355f
             else -> 580f to 345f
+        }
+        val windowTitle = if (appType == PcAppType.ANDROID_APP && initialArg != null) {
+            installedAppsFlow.value.firstOrNull { it.packageName == initialArg }?.label ?: initialArg
+        } else {
+            appType.title
         }
         val newWindow = DesktopWindow(
             id = "win_${windowCounter.getAndIncrement()}",
             appType = appType,
-            title = appType.title,
+            title = windowTitle,
             isMinimized = false,
             windowMode = WindowMode.FLOATING,
             offsetX = 76f + stepOffset,
@@ -505,10 +517,56 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
     // Android App Actions
     fun launchAndroidApp(packageName: String) {
         closeTransientOverlays()
+        when (uiState.value.config.androidLaunchMode) {
+            AndroidLaunchMode.IN_APP_WINDOW -> openPcApp(PcAppType.ANDROID_APP, initialArg = packageName)
+            AndroidLaunchMode.FREEFORM_WINDOW -> {
+                openPcApp(PcAppType.ANDROID_APP, initialArg = packageName)
+                if (!appRepo.launchAppInFreeform(packageName, null)) {
+                    showToast("Opened inside HyperDesk window")
+                }
+            }
+            AndroidLaunchMode.SPLIT_SCREEN -> {
+                if (!appRepo.launchAppAdjacent(packageName)) {
+                    openPcApp(PcAppType.ANDROID_APP, initialArg = packageName)
+                }
+            }
+            AndroidLaunchMode.FULLSCREEN -> {
+                if (!appRepo.launchApp(packageName)) {
+                    showToast("Unable to launch $packageName")
+                }
+            }
+        }
+    }
+
+    fun openAndroidAppInWindow(packageName: String) {
+        openPcApp(PcAppType.ANDROID_APP, initialArg = packageName)
+    }
+
+    fun launchAndroidAppInFreeform(packageName: String, bounds: Rect?) {
+        if (!appRepo.launchAppInFreeform(packageName, bounds)) {
+            showToast("Unable to launch freeform window for $packageName")
+        }
+    }
+
+    fun launchAndroidAppAdjacent(packageName: String) {
+        if (!appRepo.launchAppAdjacent(packageName)) {
+            showToast("Split-screen launch unavailable for $packageName")
+        }
+    }
+
+    fun launchAndroidAppFullscreen(packageName: String) {
         if (!appRepo.launchApp(packageName)) {
             showToast("Unable to launch $packageName")
         }
     }
+
+    fun openDeveloperOptions() {
+        if (!appRepo.openDeveloperOptions()) {
+            showToast("Enable Developer Options in Android Settings to allow Freeform Windows")
+        }
+    }
+
+    fun isFreeformFeatureAvailable(): Boolean = appRepo.isFreeformFeatureAvailable()
 
     fun openAndroidAppInfo(packageName: String) {
         closeTransientOverlays()
@@ -535,6 +593,16 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
             prefsRepo.setDesktopShortcutTokens(updated)
             overlaysFlow.update { it.copy(contextMenuShortcut = null) }
             showToast(if (token in current) "Removed from Desktop" else "Pinned to Desktop")
+        }
+    }
+
+    fun pinMultipleToDesktop(tokens: List<String>) {
+        if (tokens.isEmpty()) return
+        viewModelScope.launch {
+            val current = prefsRepo.desktopShortcutTokensFlow.first()
+            val updated = (current + tokens).distinct()
+            prefsRepo.setDesktopShortcutTokens(updated)
+            showToast("Added ${tokens.size} apps to Desktop")
         }
     }
 
@@ -591,6 +659,9 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
     }
     fun setResolutionPreset(preset: DisplayResolutionPreset) = updateConfig {
         it.copy(resolutionPreset = preset)
+    }
+    fun setAndroidLaunchMode(mode: AndroidLaunchMode) = updateConfig {
+        it.copy(androidLaunchMode = mode)
     }
 
     private fun updateConfig(transform: (DesktopConfig) -> DesktopConfig) {
@@ -755,7 +826,7 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
                 }
                 "uname" -> {
                     val t = telemetryFlow.value
-                    appendTerminalLine("HyperDeskOS 1.0 (${t.deviceModel}) Android/${t.androidVersion} ${t.cpuCores}-Core")
+                    appendTerminalLine("HyperDeskOS 1.2 (${t.deviceModel}) Android/${t.androidVersion} ${t.cpuCores}-Core")
                 }
                 "echo" -> {
                     appendTerminalLine(args.joinToString(" "))
@@ -843,7 +914,7 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
                     appendTerminalLine(" | |_| | | | | '_ \\ / _ \\ '__| | | |/ _ \\/ __| |/ /", isHighlight = true)
                     appendTerminalLine(" |  _  | |_| | |_) |  __/ |  | |_| |  __/\\__ \\   < ", isHighlight = true)
                     appendTerminalLine(" |_| |_|\\__, | .__/ \\___|_|  |____/ \\___||___/_|\\_\\", isHighlight = true)
-                    appendTerminalLine("        |___/|_|      OS: HyperDesk Launcher v1.0")
+                    appendTerminalLine("        |___/|_|      OS: HyperDesk Launcher v1.2")
                     appendTerminalLine(" Host: ${t.deviceModel} (Android ${t.androidVersion})")
                     appendTerminalLine(" CPU: ${t.cpuCores} Cores | RAM: ${t.usedRamMb}MB / ${t.totalRamMb}MB")
                     appendTerminalLine(" Disk: ${String.format(Locale.US, "%.1f", t.freeStorageGb)}GB free / ${String.format(Locale.US, "%.1f", t.totalStorageGb)}GB")

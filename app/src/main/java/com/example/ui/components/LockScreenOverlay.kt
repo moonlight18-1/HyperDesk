@@ -140,7 +140,7 @@ fun LockScreenOverlay(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "HyperDesk PC Session",
+                        text = "HyperDesk v1.2 PC Session",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

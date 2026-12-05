@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AccentPreset
+import com.example.model.AndroidLaunchMode
 import com.example.model.DesktopConfig
 import com.example.model.DisplayResolutionPreset
 import com.example.model.IconSizePreset
@@ -48,6 +49,7 @@ class DesktopPreferencesRepository(private val context: Context) {
         val SCREEN_WIDTH_PERCENT = floatPreferencesKey("screen_width_percent")
         val DESKTOP_SCALE = floatPreferencesKey("desktop_scale")
         val RESOLUTION_PRESET = stringPreferencesKey("resolution_preset")
+        val ANDROID_LAUNCH_MODE = stringPreferencesKey("android_launch_mode")
     }
 
     companion object {
@@ -79,9 +81,9 @@ class DesktopPreferencesRepository(private val context: Context) {
             wallpaperPreset = prefs[Keys.WALLPAPER_PRESET]?.let { runCatching { WallpaperPreset.valueOf(it) }.getOrNull() }
                 ?: WallpaperPreset.AURORA,
             customWallpaperUri = prefs[Keys.CUSTOM_WALLPAPER_URI],
-            wallpaperDimAlpha = prefs[Keys.WALLPAPER_DIM_ALPHA] ?: 0.18f,
-            glassOpacity = prefs[Keys.GLASS_OPACITY] ?: 0.88f,
-            windowCornerRadiusDp = prefs[Keys.WINDOW_CORNER_RADIUS] ?: 14,
+            wallpaperDimAlpha = prefs[Keys.WALLPAPER_DIM_ALPHA] ?: 0.06f,
+            glassOpacity = prefs[Keys.GLASS_OPACITY] ?: 0.90f,
+            windowCornerRadiusDp = prefs[Keys.WINDOW_CORNER_RADIUS] ?: 10,
             taskbarAlignment = prefs[Keys.TASKBAR_ALIGNMENT]?.let { runCatching { TaskbarAlignment.valueOf(it) }.getOrNull() }
                 ?: TaskbarAlignment.CENTER,
             taskbarPosition = prefs[Keys.TASKBAR_POSITION]?.let { runCatching { TaskbarPosition.valueOf(it) }.getOrNull() }
@@ -97,7 +99,10 @@ class DesktopPreferencesRepository(private val context: Context) {
             desktopScale = (prefs[Keys.DESKTOP_SCALE] ?: 1.0f).coerceIn(0.65f, 1.35f),
             resolutionPreset = prefs[Keys.RESOLUTION_PRESET]?.let {
                 runCatching { DisplayResolutionPreset.valueOf(it) }.getOrNull()
-            } ?: DisplayResolutionPreset.AUTO
+            } ?: DisplayResolutionPreset.AUTO,
+            androidLaunchMode = prefs[Keys.ANDROID_LAUNCH_MODE]?.let {
+                runCatching { AndroidLaunchMode.valueOf(it) }.getOrNull()
+            } ?: AndroidLaunchMode.IN_APP_WINDOW
         )
     }
 
@@ -132,9 +137,9 @@ class DesktopPreferencesRepository(private val context: Context) {
                 accentPreset = prefs[Keys.ACCENT_PRESET]?.let { runCatching { AccentPreset.valueOf(it) }.getOrNull() } ?: AccentPreset.HYPER_BLUE,
                 wallpaperPreset = prefs[Keys.WALLPAPER_PRESET]?.let { runCatching { WallpaperPreset.valueOf(it) }.getOrNull() } ?: WallpaperPreset.AURORA,
                 customWallpaperUri = prefs[Keys.CUSTOM_WALLPAPER_URI],
-                wallpaperDimAlpha = prefs[Keys.WALLPAPER_DIM_ALPHA] ?: 0.18f,
-                glassOpacity = prefs[Keys.GLASS_OPACITY] ?: 0.88f,
-                windowCornerRadiusDp = prefs[Keys.WINDOW_CORNER_RADIUS] ?: 14,
+                wallpaperDimAlpha = prefs[Keys.WALLPAPER_DIM_ALPHA] ?: 0.06f,
+                glassOpacity = prefs[Keys.GLASS_OPACITY] ?: 0.90f,
+                windowCornerRadiusDp = prefs[Keys.WINDOW_CORNER_RADIUS] ?: 10,
                 taskbarAlignment = prefs[Keys.TASKBAR_ALIGNMENT]?.let { runCatching { TaskbarAlignment.valueOf(it) }.getOrNull() } ?: TaskbarAlignment.CENTER,
                 taskbarPosition = prefs[Keys.TASKBAR_POSITION]?.let { runCatching { TaskbarPosition.valueOf(it) }.getOrNull() } ?: TaskbarPosition.BOTTOM,
                 iconSizePreset = prefs[Keys.ICON_SIZE_PRESET]?.let { runCatching { IconSizePreset.valueOf(it) }.getOrNull() } ?: IconSizePreset.STANDARD,
@@ -147,7 +152,10 @@ class DesktopPreferencesRepository(private val context: Context) {
                 desktopScale = (prefs[Keys.DESKTOP_SCALE] ?: 1.0f).coerceIn(0.65f, 1.35f),
                 resolutionPreset = prefs[Keys.RESOLUTION_PRESET]?.let {
                     runCatching { DisplayResolutionPreset.valueOf(it) }.getOrNull()
-                } ?: DisplayResolutionPreset.AUTO
+                } ?: DisplayResolutionPreset.AUTO,
+                androidLaunchMode = prefs[Keys.ANDROID_LAUNCH_MODE]?.let {
+                    runCatching { AndroidLaunchMode.valueOf(it) }.getOrNull()
+                } ?: AndroidLaunchMode.IN_APP_WINDOW
             )
             val updated = transform(current)
             prefs[Keys.DARK_THEME] = updated.darkTheme
@@ -172,6 +180,7 @@ class DesktopPreferencesRepository(private val context: Context) {
             prefs[Keys.SCREEN_WIDTH_PERCENT] = updated.screenWidthPercent.coerceIn(0.65f, 1.0f)
             prefs[Keys.DESKTOP_SCALE] = updated.desktopScale.coerceIn(0.65f, 1.35f)
             prefs[Keys.RESOLUTION_PRESET] = updated.resolutionPreset.name
+            prefs[Keys.ANDROID_LAUNCH_MODE] = updated.androidLaunchMode.name
         }
     }
 

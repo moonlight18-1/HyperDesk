@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.model.DesktopConfig
 import com.example.model.DesktopWindow
+import com.example.model.InstalledAppInfo
+import com.example.model.PcAppType
+import com.example.model.ShortcutTarget
 import com.example.model.WindowMode
 
 @Composable
@@ -58,6 +61,7 @@ fun PcWindowContainer(
     workspaceWidthDp: Dp,
     workspaceHeightDp: Dp,
     config: DesktopConfig,
+    installedAppsMap: Map<String, InstalledAppInfo> = emptyMap(),
     onFocus: () -> Unit,
     onMinimize: () -> Unit,
     onToggleMaximize: () -> Unit,
@@ -94,6 +98,11 @@ fun PcWindowContainer(
         MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     }
     val surfaceBg = MaterialTheme.colorScheme.surface.copy(alpha = config.glassOpacity)
+    val windowTag = if (window.appType == PcAppType.ANDROID_APP && window.initialArg != null) {
+        "window_ANDROID_${window.initialArg}"
+    } else {
+        "window_${window.appType.name}"
+    }
 
     Box(
         modifier = Modifier
@@ -105,7 +114,7 @@ fun PcWindowContainer(
             }
             .size(width = resolvedW.dp, height = resolvedH.dp)
             .zIndex(window.zIndex.toFloat())
-            .testTag("window_${window.appType.name}")
+            .testTag(windowTag)
     ) {
         Surface(
             modifier = Modifier
@@ -153,7 +162,15 @@ fun PcWindowContainer(
                             }
                             .padding(start = 12.dp, end = 6.dp)
                     ) {
-                        PcAppBadge(appType = window.appType, size = 18.dp)
+                        if (window.appType == PcAppType.ANDROID_APP && window.initialArg != null) {
+                            ShortcutIconBadge(
+                                target = ShortcutTarget.AndroidApp(window.initialArg),
+                                installedApps = installedAppsMap,
+                                size = 18.dp
+                            )
+                        } else {
+                            PcAppBadge(appType = window.appType, size = 18.dp)
+                        }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = window.title,

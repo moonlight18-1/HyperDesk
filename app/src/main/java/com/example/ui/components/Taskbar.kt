@@ -66,6 +66,7 @@ import com.example.model.DesktopConfig
 import com.example.model.DesktopShortcut
 import com.example.model.DesktopWindow
 import com.example.model.InstalledAppInfo
+import com.example.model.PcAppType
 import com.example.model.ShortcutTarget
 import com.example.model.SystemTelemetry
 import com.example.model.TaskbarAlignment
@@ -277,9 +278,12 @@ fun DesktopTaskbar(
 
                     // Pinned apps (match open window if running)
                     pinnedShortcuts.forEach { shortcut ->
-                        val matchingWindow = if (shortcut.target is ShortcutTarget.PcApp) {
-                            windows.firstOrNull { it.appType == shortcut.target.type }
-                        } else null
+                        val matchingWindow = when (shortcut.target) {
+                            is ShortcutTarget.PcApp -> windows.firstOrNull { it.appType == shortcut.target.type }
+                            is ShortcutTarget.AndroidApp -> windows.firstOrNull {
+                                it.appType == PcAppType.ANDROID_APP && it.initialArg == shortcut.target.packageName
+                            }
+                        }
 
                         val isFocused = matchingWindow != null && matchingWindow.id == topFocusedWindowId
                         val isOpen = matchingWindow != null
@@ -304,8 +308,14 @@ fun DesktopTaskbar(
                     val pinnedPcTypes = pinnedShortcuts.mapNotNull {
                         (it.target as? ShortcutTarget.PcApp)?.type
                     }.toSet()
+                    val pinnedAndroidPkgs = pinnedShortcuts.mapNotNull {
+                        (it.target as? ShortcutTarget.AndroidApp)?.packageName
+                    }.toSet()
 
-                    windows.filter { it.appType !in pinnedPcTypes }.forEach { win ->
+                    windows.filter { win ->
+                        if (win.appType == PcAppType.ANDROID_APP) win.initialArg !in pinnedAndroidPkgs
+                        else win.appType !in pinnedPcTypes
+                    }.forEach { win ->
                         val isFocused = win.id == topFocusedWindowId
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -320,7 +330,15 @@ fun DesktopTaskbar(
                                 .clickable { onToggleWindow(win.id) }
                                 .testTag("taskbar_win_${win.appType.name}")
                         ) {
-                            PcAppBadge(appType = win.appType, size = 22.dp)
+                            if (win.appType == PcAppType.ANDROID_APP && win.initialArg != null) {
+                                ShortcutIconBadge(
+                                    target = ShortcutTarget.AndroidApp(win.initialArg),
+                                    installedApps = installedAppsMap,
+                                    size = 22.dp
+                                )
+                            } else {
+                                PcAppBadge(appType = win.appType, size = 22.dp)
+                            }
                             Spacer(modifier = Modifier.height(2.dp))
                             Box(
                                 modifier = Modifier

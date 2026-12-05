@@ -1,11 +1,13 @@
 package com.example.data
 
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -75,6 +77,58 @@ class AppRepository(private val context: Context) {
             val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(launchIntent)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun launchAppInFreeform(packageName: String, bounds: Rect?): Boolean {
+        return runCatching {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+            launchIntent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+            )
+            val options = ActivityOptions.makeBasic()
+            if (bounds != null && bounds.width() > 100 && bounds.height() > 100) {
+                options.setLaunchBounds(bounds)
+            }
+            // Attempt Android freeform windowing mode (WINDOWING_MODE_FREEFORM = 5) on API 28+ when allowed
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                runCatching {
+                    val method = ActivityOptions::class.java.getMethod(
+                        "setLaunchWindowingMode",
+                        Int::class.javaPrimitiveType
+                    )
+                    method.invoke(options, 5)
+                }
+            }
+            context.startActivity(launchIntent, options.toBundle())
+            true
+        }.getOrDefault(false)
+    }
+
+    fun launchAppAdjacent(packageName: String): Boolean {
+        return runCatching {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+            launchIntent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or
+                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+            )
+            context.startActivity(launchIntent)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun isFreeformFeatureAvailable(): Boolean {
+        return context.packageManager.hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)
+    }
+
+    fun openDeveloperOptions(): Boolean {
+        return runCatching {
+            val intent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
             true
         }.getOrDefault(false)
     }

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.PcFileSystemRepository
@@ -73,6 +74,44 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("width_preset_85"))
         composeRule.onNodeWithTag("width_preset_85").performClick()
         composeRule.onNodeWithTag("desktop_viewport").assertIsDisplayed()
+    }
+
+    @Test
+    fun `apps settings opens device app picker dialog and selects launch mode`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("start_menu_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("start_settings_button").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("start_settings_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("settings_tab_APPS").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("settings_tab_APPS").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("launch_mode_FREEFORM_WINDOW").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("launch_mode_FREEFORM_WINDOW").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_add_device_apps_btn").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("add_app_search").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("add_app_search").assertIsDisplayed()
+    }
+
+    @Test
+    fun `app manager window opens from start menu with add apps button`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("start_menu_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("start_pinned_grid").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("start_pinned_grid").performScrollToNode(hasTestTag("start_pc_APP_MANAGER"))
+        composeRule.onNodeWithTag("start_pc_APP_MANAGER").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("window_APP_MANAGER").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("app_manager_add_all").assertIsDisplayed()
     }
 
     @Test

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.GridView
@@ -61,6 +62,7 @@ import com.example.model.DisplayResolutionPreset
 import com.example.model.PcAppType
 import com.example.model.TaskbarAlignment
 import com.example.model.TaskbarPosition
+import com.example.ui.apps.AndroidAppWindow
 import com.example.ui.apps.AppManagerWindow
 import com.example.ui.apps.BrowserWindow
 import com.example.ui.apps.CalculatorWindow
@@ -70,6 +72,7 @@ import com.example.ui.apps.TaskManagerWindow
 import com.example.ui.apps.TerminalWindow
 import com.example.ui.apps.ThisPcWindow
 import com.example.ui.components.ActionCenterOverlay
+import com.example.ui.components.AddDeviceAppDialog
 import com.example.ui.components.DesktopIconGrid
 import com.example.ui.components.DesktopTaskbar
 import com.example.ui.components.DesktopWallpaper
@@ -98,6 +101,7 @@ fun DesktopScreen(
         uiState.taskbarPinnedShortcuts.map { it.id }.toSet()
     }
     var showDesktopContextMenu by remember { mutableStateOf(false) }
+    var showAddDeviceAppDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.statusToast) {
         if (uiState.statusToast != null) {
@@ -108,7 +112,8 @@ fun DesktopScreen(
 
     BackHandler(
         enabled = !uiState.isLocked && (
-            showDesktopContextMenu ||
+            showAddDeviceAppDialog ||
+                showDesktopContextMenu ||
                 uiState.isStartMenuOpen ||
                 uiState.isActionCenterOpen ||
                 uiState.isTaskViewOpen ||
@@ -116,6 +121,7 @@ fun DesktopScreen(
             )
     ) {
         when {
+            showAddDeviceAppDialog -> showAddDeviceAppDialog = false
             showDesktopContextMenu -> showDesktopContextMenu = false
             uiState.isStartMenuOpen || uiState.isActionCenterOpen || uiState.isTaskViewOpen -> {
                 viewModel.closeTransientOverlays()
@@ -242,6 +248,14 @@ fun DesktopScreen(
                                     onDismissRequest = { showDesktopContextMenu = false }
                                 ) {
                                     DropdownMenuItem(
+                                        text = { Text("Add Device Apps to Desktop") },
+                                        leadingIcon = { Icon(Icons.Rounded.Apps, contentDescription = null) },
+                                        onClick = {
+                                            showDesktopContextMenu = false
+                                            showAddDeviceAppDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text("Display & Screen Width") },
                                         leadingIcon = { Icon(Icons.Rounded.AspectRatio, contentDescription = null) },
                                         onClick = {
@@ -338,6 +352,7 @@ fun DesktopScreen(
                                     workspaceWidthDp = wsWidthDp,
                                     workspaceHeightDp = wsHeightDp,
                                     config = uiState.config,
+                                    installedAppsMap = installedAppsMap,
                                     onFocus = { viewModel.focusWindow(win.id) },
                                     onMinimize = { viewModel.minimizeWindow(win.id) },
                                     onToggleMaximize = { viewModel.toggleMaximizeWindow(win.id) },
@@ -400,6 +415,8 @@ fun DesktopScreen(
                                             hiddenPackages = uiState.hiddenPackages,
                                             onRefresh = viewModel::refreshInstalledApps,
                                             onLaunchApp = viewModel::launchAndroidApp,
+                                            onOpenInWindow = viewModel::openAndroidAppInWindow,
+                                            onPinMultipleDesktop = viewModel::pinMultipleToDesktop,
                                             onTogglePinDesktop = viewModel::togglePinToDesktop,
                                             onTogglePinTaskbar = viewModel::togglePinToTaskbar,
                                             onToggleHideApp = viewModel::toggleHidePackage,
@@ -432,10 +449,31 @@ fun DesktopScreen(
                                             onSetShowClockSeconds = viewModel::setShowClockSeconds,
                                             onSetShowLockScreenOnStart = viewModel::setShowLockScreenOnStart,
                                             onSetUserName = viewModel::setUserName,
+                                            onSetAndroidLaunchMode = viewModel::setAndroidLaunchMode,
+                                            onOpenAddAppsDialog = { showAddDeviceAppDialog = true },
                                             onOpenHomeLauncherSettings = viewModel::openHomeLauncherSettings,
                                             onLockDesktop = viewModel::lockDesktop,
                                             onResetLayout = viewModel::resetDesktopLayout
                                         )
+                                        PcAppType.ANDROID_APP -> {
+                                            val pkg = win.initialArg.orEmpty()
+                                            val appInfo = installedAppsMap[pkg]
+                                            val token = "app:$pkg"
+                                            AndroidAppWindow(
+                                                packageName = pkg,
+                                                appInfo = appInfo,
+                                                isFreeformSupported = remember { viewModel.isFreeformFeatureAvailable() },
+                                                isPinnedDesktop = token in desktopPinnedIds,
+                                                isPinnedTaskbar = token in taskbarPinnedIds,
+                                                onLaunchFreeform = { bounds -> viewModel.launchAndroidAppInFreeform(pkg, bounds) },
+                                                onLaunchAdjacent = { viewModel.launchAndroidAppAdjacent(pkg) },
+                                                onLaunchFullscreen = { viewModel.launchAndroidAppFullscreen(pkg) },
+                                                onOpenAppInfo = { viewModel.openAndroidAppInfo(pkg) },
+                                                onOpenDeveloperOptions = viewModel::openDeveloperOptions,
+                                                onTogglePinDesktop = { viewModel.togglePinToDesktop(token) },
+                                                onTogglePinTaskbar = { viewModel.togglePinToTaskbar(token) }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -590,6 +628,17 @@ fun DesktopScreen(
                             shortcut = target,
                             onConfirm = { newName -> viewModel.confirmRenameShortcut(target.id, newName) },
                             onDismiss = viewModel::dismissRenameDialog
+                        )
+                    }
+
+                    if (showAddDeviceAppDialog) {
+                        AddDeviceAppDialog(
+                            installedApps = uiState.installedApps,
+                            desktopPinnedIds = desktopPinnedIds,
+                            onTogglePinDesktop = viewModel::togglePinToDesktop,
+                            onPinMultipleDesktop = viewModel::pinMultipleToDesktop,
+                            onOpenInWindow = viewModel::openAndroidAppInWindow,
+                            onDismiss = { showAddDeviceAppDialog = false }
                         )
                     }
                 }

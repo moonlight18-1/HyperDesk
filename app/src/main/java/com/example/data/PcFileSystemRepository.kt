@@ -27,7 +27,7 @@ class PcFileSystemRepository(context: Context) {
         if (!welcomeFile.exists()) {
             welcomeFile.writeText(
                 """
-                Welcome to HyperDesk PC Launcher v1.0
+                Welcome to HyperDesk PC Launcher v1.2
                 =====================================
                 
                 Tips to master your Android PC Workspace:
@@ -59,7 +59,7 @@ class PcFileSystemRepository(context: Context) {
 
         val notesFile = File(rootDir, "Documents/System_Notes.txt")
         if (!notesFile.exists()) {
-            notesFile.writeText("HyperDesk Kernel: Android Desktop Shell v1.0\nStatus: Ready\n")
+            notesFile.writeText("HyperDesk Kernel: Android Desktop Shell v1.2\nStatus: Ready\n")
         }
     }
 

@@ -2,12 +2,14 @@ package com.example
 
 import com.example.data.DesktopPreferencesRepository
 import com.example.model.AccentPreset
+import com.example.model.AndroidLaunchMode
 import com.example.model.DesktopConfig
 import com.example.model.DisplayResolutionPreset
 import com.example.model.PcAppType
 import com.example.model.TaskbarAlignment
 import com.example.model.TaskbarPosition
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,6 +26,7 @@ class ExampleUnitTest {
         assertEquals(AccentPreset.HYPER_BLUE, config.accentPreset)
         assertEquals(TaskbarAlignment.CENTER, config.taskbarAlignment)
         assertEquals(TaskbarPosition.BOTTOM, config.taskbarPosition)
+        assertEquals(AndroidLaunchMode.IN_APP_WINDOW, config.androidLaunchMode)
     }
 
     @Test
@@ -38,5 +41,6 @@ class ExampleUnitTest {
             val type = PcAppType.valueOf(token.removePrefix("pc:"))
             assertTrue(type.shortLabel.isNotBlank())
         }
+        assertFalse(PcAppType.ANDROID_APP.isUserLaunchableTool)
     }
 }

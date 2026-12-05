@@ -99,11 +99,13 @@ fun StartMenuOverlay(
     }
 
     val filteredPcApps = remember(query) {
-        PcAppType.entries.filter {
-            query.isBlank() ||
-                it.title.contains(query, ignoreCase = true) ||
-                it.description.contains(query, ignoreCase = true)
-        }
+        PcAppType.entries
+            .filter { it.isUserLaunchableTool }
+            .filter {
+                query.isBlank() ||
+                    it.title.contains(query, ignoreCase = true) ||
+                    it.description.contains(query, ignoreCase = true)
+            }
     }
 
     val filteredAndroidApps = remember(visibleAndroidApps, query) {
@@ -202,9 +204,11 @@ fun StartMenuOverlay(
                         contentPadding = PaddingValues(6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("start_pinned_grid")
                     ) {
-                        items(PcAppType.entries, key = { it.name }) { pcApp ->
+                        items(PcAppType.entries.filter { it.isUserLaunchableTool }, key = { it.name }) { pcApp ->
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
@@ -372,7 +376,7 @@ fun StartMenuOverlay(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "HyperDesk v1.0",
+                        text = "HyperDesk v1.2",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
