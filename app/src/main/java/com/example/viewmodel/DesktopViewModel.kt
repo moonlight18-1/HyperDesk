@@ -275,12 +275,14 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
             refreshExplorer(workspaceDataFlow.value.explorerCurrentPath)
         }
         val count = windowsFlow.value.size
-        val stepOffset = (count % 5) * 24f
+        val stepOffset = (count % 5) * 20f
         val (defaultW, defaultH) = when (appType) {
-            PcAppType.CALCULATOR -> 340f to 310f
-            PcAppType.TERMINAL -> 500f to 310f
-            PcAppType.BROWSER -> 560f to 330f
-            else -> 520f to 325f
+            PcAppType.CALCULATOR -> 360f to 330f
+            PcAppType.TERMINAL -> 560f to 335f
+            PcAppType.BROWSER -> 640f to 355f
+            PcAppType.SETTINGS -> 680f to 360f
+            PcAppType.THIS_PC -> 620f to 350f
+            else -> 580f to 345f
         }
         val newWindow = DesktopWindow(
             id = "win_${windowCounter.getAndIncrement()}",
@@ -288,8 +290,8 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
             title = appType.title,
             isMinimized = false,
             windowMode = WindowMode.FLOATING,
-            offsetX = 18f + stepOffset,
-            offsetY = 18f + stepOffset,
+            offsetX = 76f + stepOffset,
+            offsetY = 14f + stepOffset,
             widthDp = defaultW,
             heightDp = defaultH,
             zIndex = zCounter.incrementAndGet(),

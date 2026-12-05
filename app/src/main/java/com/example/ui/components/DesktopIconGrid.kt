@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -76,11 +76,11 @@ fun DesktopIconGrid(
     val cellWidth = config.iconSizePreset.cellWidthDp.dp
     val iconSize = config.iconSizePreset.iconDp.dp
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = cellWidth),
-        contentPadding = PaddingValues(12.dp),
+    LazyHorizontalGrid(
+        rows = GridCells.Adaptive(minSize = 86.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier.fillMaxSize()
     ) {
         items(shortcuts, key = { it.id }) { shortcut ->
@@ -92,7 +92,7 @@ fun DesktopIconGrid(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .width(cellWidth)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(
                             if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
                             else Color.Transparent
@@ -100,7 +100,7 @@ fun DesktopIconGrid(
                         .border(
                             width = if (isSelected) 1.dp else 0.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else Color.Transparent,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                         .combinedClickable(
                             onClick = {
@@ -117,13 +117,14 @@ fun DesktopIconGrid(
                                 onLongPressShortcut(shortcut)
                             }
                         )
-                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                        .padding(vertical = 6.dp, horizontal = 4.dp)
                         .testTag("desktop_icon_${shortcut.id}")
                 ) {
                     ShortcutIconBadge(
                         target = shortcut.target,
                         installedApps = installedAppsMap,
-                        size = iconSize
+                        size = iconSize,
+                        showShortcutArrow = true
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(

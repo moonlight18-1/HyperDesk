@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -26,17 +24,18 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.VerticalSplit
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,9 +50,6 @@ import androidx.compose.ui.zIndex
 import com.example.model.DesktopConfig
 import com.example.model.DesktopWindow
 import com.example.model.WindowMode
-import com.example.ui.theme.WindowCloseRed
-import com.example.ui.theme.WindowMaximizeGreen
-import com.example.ui.theme.WindowMinimizeAmber
 
 @Composable
 fun PcWindowContainer(
@@ -93,9 +89,9 @@ fun PcWindowContainer(
 
     val cornerDp = if (window.windowMode == WindowMode.MAXIMIZED) 0.dp else config.windowCornerRadiusDp.dp
     val borderColor = if (isFocused) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
     } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     }
     val surfaceBg = MaterialTheme.colorScheme.surface.copy(alpha = config.glassOpacity)
 
@@ -115,7 +111,7 @@ fun PcWindowContainer(
             modifier = Modifier
                 .fillMaxSize()
                 .shadow(
-                    elevation = if (isFocused) 18.dp else 8.dp,
+                    elevation = if (isFocused) 20.dp else 8.dp,
                     shape = RoundedCornerShape(cornerDp)
                 )
                 .clip(RoundedCornerShape(cornerDp))
@@ -132,167 +128,145 @@ fun PcWindowContainer(
                 },
             color = surfaceBg
         ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Draggable Title Bar
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .background(
-                            if (isFocused) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                        )
-                        .pointerInput(window.id, maxW, maxH) {
-                            detectDragGestures(
-                                onDragStart = { onFocus() },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    val dxDp = with(density) { dragAmount.x.toDp().value }
-                                    val dyDp = with(density) { dragAmount.y.toDp().value }
-                                    onDrag(dxDp, dyDp)
-                                }
-                            )
-                        }
-                        .padding(horizontal = 10.dp)
-                ) {
-                    PcAppBadge(appType = window.appType, size = 24.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = window.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Seamless Windows 11 / HyperDroid Draggable Title Bar
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp)
+                            .background(
+                                if (isFocused) MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            )
+                            .pointerInput(window.id, maxW, maxH) {
+                                detectDragGestures(
+                                    onDragStart = { onFocus() },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val dxDp = with(density) { dragAmount.x.toDp().value }
+                                        val dyDp = with(density) { dragAmount.y.toDp().value }
+                                        onDrag(dxDp, dyDp)
+                                    }
+                                )
+                            }
+                            .padding(start = 12.dp, end = 6.dp)
                     ) {
-                        if (maxW >= 460f) {
+                        PcAppBadge(appType = window.appType, size = 18.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = window.title,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (maxW >= 460f) {
+                                WindowCaptionIconButton(
+                                    icon = Icons.Rounded.VerticalSplit,
+                                    contentDescription = "Snap window left",
+                                    tint = if (window.windowMode == WindowMode.SNAP_LEFT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    onClick = { onSnap(WindowMode.SNAP_LEFT) },
+                                    tag = "snap_left_${window.id}"
+                                )
+                                WindowCaptionIconButton(
+                                    icon = Icons.Rounded.VerticalSplit,
+                                    contentDescription = "Snap window right",
+                                    tint = if (window.windowMode == WindowMode.SNAP_RIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    onClick = { onSnap(WindowMode.SNAP_RIGHT) },
+                                    tag = "snap_right_${window.id}"
+                                )
+                            }
                             WindowCaptionIconButton(
-                                icon = Icons.Rounded.VerticalSplit,
-                                contentDescription = "Snap window left",
-                                tint = if (window.windowMode == WindowMode.SNAP_LEFT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                onClick = { onSnap(WindowMode.SNAP_LEFT) },
-                                tag = "snap_left_${window.id}"
+                                icon = Icons.Rounded.HorizontalRule,
+                                contentDescription = "Minimize window",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                onClick = onMinimize,
+                                tag = "minimize_${window.appType.name}"
                             )
                             WindowCaptionIconButton(
-                                icon = Icons.Rounded.VerticalSplit,
-                                contentDescription = "Snap window right",
-                                tint = if (window.windowMode == WindowMode.SNAP_RIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                onClick = { onSnap(WindowMode.SNAP_RIGHT) },
-                                tag = "snap_right_${window.id}"
+                                icon = if (window.windowMode == WindowMode.MAXIMIZED) Icons.Rounded.FilterNone else Icons.Rounded.CropSquare,
+                                contentDescription = "Maximize or restore window",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                onClick = onToggleMaximize,
+                                iconSize = 14.dp,
+                                tag = "maximize_${window.appType.name}"
+                            )
+                            WindowCaptionIconButton(
+                                icon = Icons.Rounded.Close,
+                                contentDescription = "Close window",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                onClick = onClose,
+                                tag = "close_${window.appType.name}"
                             )
                         }
-                        WindowCircleButton(
-                            color = WindowMinimizeAmber,
-                            icon = Icons.Rounded.HorizontalRule,
-                            contentDescription = "Minimize window",
-                            onClick = onMinimize,
-                            tag = "minimize_${window.appType.name}"
-                        )
-                        WindowCircleButton(
-                            color = WindowMaximizeGreen,
-                            icon = if (window.windowMode == WindowMode.MAXIMIZED) Icons.Rounded.FilterNone else Icons.Rounded.CropSquare,
-                            contentDescription = "Maximize or restore window",
-                            onClick = onToggleMaximize,
-                            tag = "maximize_${window.appType.name}"
-                        )
-                        WindowCircleButton(
-                            color = WindowCloseRed,
-                            icon = Icons.Rounded.Close,
-                            contentDescription = "Close window",
-                            onClick = onClose,
-                            tag = "close_${window.appType.name}"
-                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+
+                    // App Window Body
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        content()
                     }
                 }
 
-                // App Window Body
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    content()
-                }
-            }
-
-            // Bottom-Right Resize Grip (only in floating mode)
-            if (window.windowMode == WindowMode.FLOATING) {
-                Box(
-                    contentAlignment = Alignment.BottomEnd,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(26.dp)
-                        .pointerInput(window.id, maxW, maxH) {
-                            detectDragGestures(
-                                onDragStart = { onFocus() },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    val dwDp = with(density) { dragAmount.x.toDp().value }
-                                    val dhDp = with(density) { dragAmount.y.toDp().value }
-                                    onResize(dwDp, dhDp)
-                                }
-                            )
-                        }
-                        .padding(3.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DragHandle,
-                        contentDescription = "Resize window",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                        modifier = Modifier.size(14.dp)
-                    )
+                // Bottom-Right Resize Grip (only in floating mode)
+                if (window.windowMode == WindowMode.FLOATING) {
+                    Box(
+                        contentAlignment = Alignment.BottomEnd,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(24.dp)
+                            .pointerInput(window.id, maxW, maxH) {
+                                detectDragGestures(
+                                    onDragStart = { onFocus() },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val dwDp = with(density) { dragAmount.x.toDp().value }
+                                        val dhDp = with(density) { dragAmount.y.toDp().value }
+                                        onResize(dwDp, dhDp)
+                                    }
+                                )
+                            }
+                            .padding(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DragHandle,
+                            contentDescription = "Resize window",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun WindowCircleButton(
-    color: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    tag: String
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(color.copy(alpha = 0.20f))
-            .clickable(onClick = onClick)
-            .testTag(tag)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = color,
-            modifier = Modifier.size(14.dp)
-        )
     }
 }
 
 @Composable
 private fun WindowCaptionIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     contentDescription: String,
     tint: Color,
     onClick: () -> Unit,
+    iconSize: Dp = 15.dp,
     tag: String
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(28.dp)
+            .size(width = 34.dp, height = 28.dp)
             .clip(RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .testTag(tag)
@@ -301,7 +275,7 @@ private fun WindowCaptionIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(iconSize)
         )
     }
 }

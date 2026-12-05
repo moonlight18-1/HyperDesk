@@ -409,6 +409,11 @@ fun DesktopScreen(
                                         PcAppType.SETTINGS -> ControlPanelWindow(
                                             config = uiState.config,
                                             telemetry = uiState.telemetry,
+                                            mediaVolumePercent = uiState.mediaVolumePercent,
+                                            onVolumeChange = viewModel::setMediaVolume,
+                                            onCascadeWindows = viewModel::cascadeWindows,
+                                            onTileWindows = viewModel::tileWindows,
+                                            onOpenPcApp = { viewModel.openPcApp(it) },
                                             onSetDarkTheme = viewModel::setDarkTheme,
                                             onSetAccentPreset = viewModel::setAccentPreset,
                                             onSetWallpaperPreset = viewModel::setWallpaperPreset,
