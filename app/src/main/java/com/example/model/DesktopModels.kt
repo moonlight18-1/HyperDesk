@@ -35,6 +35,18 @@ enum class IconSizePreset(val displayName: String, val iconDp: Int, val cellWidt
     LARGE("Large", 54, 100)
 }
 
+enum class DisplayResolutionPreset(
+    val displayName: String,
+    val targetWidthDp: Float?,
+    val description: String
+) {
+    AUTO("Auto (Native)", null, "Match device native landscape density"),
+    HD_720P("HD Workspace", 860f, "Larger icons and comfortable touch targets"),
+    FHD_1080P("FHD Desktop", 1080f, "Balanced PC multitasking workspace"),
+    QHD_1440P("QHD Pro", 1360f, "High-density multi-window workstation"),
+    CUSTOM("Custom Scale", null, "Fine-tune width and scaling manually")
+}
+
 enum class PcAppType(
     val title: String,
     val shortLabel: String,
@@ -104,7 +116,11 @@ data class DesktopConfig(
     val singleTapToOpen: Boolean = true,
     val showClockSeconds: Boolean = false,
     val showLockScreenOnStart: Boolean = false,
-    val userName: String = "Administrator"
+    val userName: String = "Administrator",
+    val autoFullscreen: Boolean = true,
+    val screenWidthPercent: Float = 1.0f,
+    val desktopScale: Float = 1.0f,
+    val resolutionPreset: DisplayResolutionPreset = DisplayResolutionPreset.AUTO
 )
 
 data class SystemTelemetry(

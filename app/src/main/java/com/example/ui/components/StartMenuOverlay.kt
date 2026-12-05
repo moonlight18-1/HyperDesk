@@ -116,10 +116,10 @@ fun StartMenuOverlay(
 
     Box(
         modifier = modifier
-            .widthIn(max = 520.dp)
+            .widthIn(max = 540.dp)
             .fillMaxWidth()
-            .fillMaxHeight(0.86f)
-            .heightIn(max = 520.dp)
+            .fillMaxHeight(0.88f)
+            .heightIn(max = 430.dp)
             .testTag("start_menu_panel")
     ) {
         Surface(
@@ -156,7 +156,7 @@ fun StartMenuOverlay(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
                     .testTag("start_menu_search")
             )
 

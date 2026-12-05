@@ -1,11 +1,14 @@
 package com.example
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.PcFileSystemRepository
 import kotlinx.coroutines.runBlocking
@@ -18,17 +21,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w800dp-h400dp-land")
 class ExampleRobolectricTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `app name matches HyperDesk`() {
+    fun `app name matches HyperDesk and activity is landscape locked`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
         assertEquals("HyperDesk", appName)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            composeRule.activity.requestedOrientation
+        )
     }
 
     @Test
@@ -44,6 +51,28 @@ class ExampleRobolectricTest {
             composeRule.onAllNodesWithTag("window_TERMINAL").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("window_TERMINAL").assertIsDisplayed()
+    }
+
+    @Test
+    fun `action center toggles fullscreen and opens display settings`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("system_tray_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("action_center_panel").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("action_center_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("quick_fullscreen_toggle").assertIsDisplayed()
+        composeRule.onNodeWithTag("action_center_settings").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("window_SETTINGS").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("settings_tab_DISPLAY").performClick()
+        composeRule.waitUntil(timeoutMillis = 5000) {
+            composeRule.onAllNodesWithTag("switch_auto_fullscreen").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("width_preset_85"))
+        composeRule.onNodeWithTag("width_preset_85").performClick()
+        composeRule.onNodeWithTag("desktop_viewport").assertIsDisplayed()
     }
 
     @Test

@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.JetBrainsMonoFamily
 import java.text.DecimalFormat
+import kotlin.math.PI
+import kotlin.math.sqrt
 
 @Composable
 fun CalculatorWindow() {
@@ -71,6 +73,28 @@ fun CalculatorWindow() {
                 val value = display.toDoubleOrNull() ?: return
                 display = formatter.format(value / 100.0)
             }
+            "√" -> {
+                val value = display.toDoubleOrNull() ?: return
+                expressionPreview = "√(${formatter.format(value)})"
+                display = if (value < 0) "Error" else formatter.format(sqrt(value))
+                resetOnNextDigit = true
+            }
+            "x²" -> {
+                val value = display.toDoubleOrNull() ?: return
+                expressionPreview = "sqr(${formatter.format(value)})"
+                display = formatter.format(value * value)
+                resetOnNextDigit = true
+            }
+            "1/x" -> {
+                val value = display.toDoubleOrNull() ?: return
+                expressionPreview = "1/(${formatter.format(value)})"
+                display = if (value == 0.0) "Error" else formatter.format(1.0 / value)
+                resetOnNextDigit = true
+            }
+            "π" -> {
+                display = formatter.format(PI)
+                resetOnNextDigit = true
+            }
             ".", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" -> {
                 if (resetOnNextDigit) {
                     display = if (key == ".") "0." else key
@@ -108,17 +132,17 @@ fun CalculatorWindow() {
     }
 
     val rows = listOf(
-        listOf("C", "⌫", "%", "÷"),
-        listOf("7", "8", "9", "×"),
-        listOf("4", "5", "6", "−"),
-        listOf("1", "2", "3", "+"),
-        listOf("±", "0", ".", "=")
+        listOf("√", "x²", "1/x", "π", "C"),
+        listOf("7", "8", "9", "÷", "⌫"),
+        listOf("4", "5", "6", "×", "%"),
+        listOf("1", "2", "3", "−", "±"),
+        listOf("0", ".", "=", "+", "+")
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(12.dp)
+            .padding(10.dp)
     ) {
         // Display Panel
         Column(
@@ -126,10 +150,10 @@ fun CalculatorWindow() {
             verticalArrangement = Arrangement.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(92.dp)
+                .height(74.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                .padding(12.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Text(
                 text = expressionPreview,
@@ -139,12 +163,12 @@ fun CalculatorWindow() {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = display,
                 fontFamily = JetBrainsMonoFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
+                fontSize = 26.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -153,23 +177,30 @@ fun CalculatorWindow() {
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // Keypad Grid
+        // 5-Column Landscape Scientific Keypad Grid
+        val keyRows = listOf(
+            listOf("√", "x²", "1/x", "π", "C"),
+            listOf("7", "8", "9", "÷", "⌫"),
+            listOf("4", "5", "6", "×", "%"),
+            listOf("1", "2", "3", "−", "±"),
+            listOf("0", ".", "+", "=")
+        )
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.weight(1f)
         ) {
-            rows.forEach { row ->
+            keyRows.forEach { row ->
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
                     row.forEach { label ->
                         val isEquals = label == "="
-                        val isOp = label in setOf("÷", "×", "−", "+", "C", "⌫", "%")
+                        val isOp = label in setOf("÷", "×", "−", "+", "C", "⌫", "%", "√", "x²", "1/x", "π", "±")
                         val bg = when {
                             isEquals -> MaterialTheme.colorScheme.primary
                             isOp -> MaterialTheme.colorScheme.primaryContainer
@@ -183,7 +214,7 @@ fun CalculatorWindow() {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(if (isEquals) 2f else 1f)
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(bg)
@@ -194,7 +225,7 @@ fun CalculatorWindow() {
                                 text = label,
                                 fontFamily = JetBrainsMonoFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 18.sp,
+                                fontSize = 15.sp,
                                 color = fg
                             )
                         }

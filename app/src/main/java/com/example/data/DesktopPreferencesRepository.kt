@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AccentPreset
 import com.example.model.DesktopConfig
+import com.example.model.DisplayResolutionPreset
 import com.example.model.IconSizePreset
 import com.example.model.PcAppType
 import com.example.model.TaskbarAlignment
@@ -43,6 +44,10 @@ class DesktopPreferencesRepository(private val context: Context) {
         val TASKBAR_PINNED_TOKENS = stringPreferencesKey("taskbar_pinned_tokens")
         val HIDDEN_PACKAGES = stringSetPreferencesKey("hidden_packages")
         val CUSTOM_LABELS = stringPreferencesKey("custom_labels")
+        val AUTO_FULLSCREEN = booleanPreferencesKey("auto_fullscreen")
+        val SCREEN_WIDTH_PERCENT = floatPreferencesKey("screen_width_percent")
+        val DESKTOP_SCALE = floatPreferencesKey("desktop_scale")
+        val RESOLUTION_PRESET = stringPreferencesKey("resolution_preset")
     }
 
     companion object {
@@ -86,7 +91,13 @@ class DesktopPreferencesRepository(private val context: Context) {
             singleTapToOpen = prefs[Keys.SINGLE_TAP_TO_OPEN] ?: true,
             showClockSeconds = prefs[Keys.SHOW_CLOCK_SECONDS] ?: false,
             showLockScreenOnStart = prefs[Keys.SHOW_LOCK_SCREEN] ?: false,
-            userName = prefs[Keys.USER_NAME] ?: "Administrator"
+            userName = prefs[Keys.USER_NAME] ?: "Administrator",
+            autoFullscreen = prefs[Keys.AUTO_FULLSCREEN] ?: true,
+            screenWidthPercent = (prefs[Keys.SCREEN_WIDTH_PERCENT] ?: 1.0f).coerceIn(0.65f, 1.0f),
+            desktopScale = (prefs[Keys.DESKTOP_SCALE] ?: 1.0f).coerceIn(0.65f, 1.35f),
+            resolutionPreset = prefs[Keys.RESOLUTION_PRESET]?.let {
+                runCatching { DisplayResolutionPreset.valueOf(it) }.getOrNull()
+            } ?: DisplayResolutionPreset.AUTO
         )
     }
 
@@ -130,7 +141,13 @@ class DesktopPreferencesRepository(private val context: Context) {
                 singleTapToOpen = prefs[Keys.SINGLE_TAP_TO_OPEN] ?: true,
                 showClockSeconds = prefs[Keys.SHOW_CLOCK_SECONDS] ?: false,
                 showLockScreenOnStart = prefs[Keys.SHOW_LOCK_SCREEN] ?: false,
-                userName = prefs[Keys.USER_NAME] ?: "Administrator"
+                userName = prefs[Keys.USER_NAME] ?: "Administrator",
+                autoFullscreen = prefs[Keys.AUTO_FULLSCREEN] ?: true,
+                screenWidthPercent = (prefs[Keys.SCREEN_WIDTH_PERCENT] ?: 1.0f).coerceIn(0.65f, 1.0f),
+                desktopScale = (prefs[Keys.DESKTOP_SCALE] ?: 1.0f).coerceIn(0.65f, 1.35f),
+                resolutionPreset = prefs[Keys.RESOLUTION_PRESET]?.let {
+                    runCatching { DisplayResolutionPreset.valueOf(it) }.getOrNull()
+                } ?: DisplayResolutionPreset.AUTO
             )
             val updated = transform(current)
             prefs[Keys.DARK_THEME] = updated.darkTheme
@@ -151,6 +168,10 @@ class DesktopPreferencesRepository(private val context: Context) {
             prefs[Keys.SHOW_CLOCK_SECONDS] = updated.showClockSeconds
             prefs[Keys.SHOW_LOCK_SCREEN] = updated.showLockScreenOnStart
             prefs[Keys.USER_NAME] = updated.userName.ifBlank { "Administrator" }
+            prefs[Keys.AUTO_FULLSCREEN] = updated.autoFullscreen
+            prefs[Keys.SCREEN_WIDTH_PERCENT] = updated.screenWidthPercent.coerceIn(0.65f, 1.0f)
+            prefs[Keys.DESKTOP_SCALE] = updated.desktopScale.coerceIn(0.65f, 1.35f)
+            prefs[Keys.RESOLUTION_PRESET] = updated.resolutionPreset.name
         }
     }
 

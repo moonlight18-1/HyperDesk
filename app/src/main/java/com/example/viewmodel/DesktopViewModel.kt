@@ -13,6 +13,7 @@ import com.example.model.AccentPreset
 import com.example.model.DesktopConfig
 import com.example.model.DesktopShortcut
 import com.example.model.DesktopWindow
+import com.example.model.DisplayResolutionPreset
 import com.example.model.IconSizePreset
 import com.example.model.InstalledAppInfo
 import com.example.model.PcAppType
@@ -276,10 +277,10 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
         val count = windowsFlow.value.size
         val stepOffset = (count % 5) * 24f
         val (defaultW, defaultH) = when (appType) {
-            PcAppType.CALCULATOR -> 310f to 450f
-            PcAppType.TERMINAL -> 420f to 360f
-            PcAppType.BROWSER -> 440f to 480f
-            else -> 400f to 450f
+            PcAppType.CALCULATOR -> 340f to 310f
+            PcAppType.TERMINAL -> 500f to 310f
+            PcAppType.BROWSER -> 560f to 330f
+            else -> 520f to 325f
         }
         val newWindow = DesktopWindow(
             id = "win_${windowCounter.getAndIncrement()}",
@@ -576,6 +577,19 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
     fun setShowClockSeconds(show: Boolean) = updateConfig { it.copy(showClockSeconds = show) }
     fun setShowLockScreenOnStart(show: Boolean) = updateConfig { it.copy(showLockScreenOnStart = show) }
     fun setUserName(name: String) = updateConfig { it.copy(userName = name) }
+    fun setAutoFullscreen(enabled: Boolean) = updateConfig { it.copy(autoFullscreen = enabled) }
+    fun setScreenWidthPercent(percent: Float) = updateConfig {
+        it.copy(screenWidthPercent = percent.coerceIn(0.65f, 1.0f))
+    }
+    fun setDesktopScale(scale: Float) = updateConfig {
+        it.copy(
+            desktopScale = scale.coerceIn(0.65f, 1.35f),
+            resolutionPreset = DisplayResolutionPreset.CUSTOM
+        )
+    }
+    fun setResolutionPreset(preset: DisplayResolutionPreset) = updateConfig {
+        it.copy(resolutionPreset = preset)
+    }
 
     private fun updateConfig(transform: (DesktopConfig) -> DesktopConfig) {
         viewModelScope.launch {
@@ -693,7 +707,35 @@ class DesktopViewModel(application: Application) : AndroidViewModel(application)
                     appendTerminalLine("  apps            List installed Android packages count")
                     appendTerminalLine("  open <app>      Open PC app (explorer, notepad, browser, calc, settings, taskmgr)")
                     appendTerminalLine("  calc <a op b>   Quick math (e.g. calc 42 * 8)")
+                    appendTerminalLine("  screen [w|full] Inspect or adjust width % and fullscreen mode")
                     appendTerminalLine("  date / whoami / uname / clear")
+                }
+                "screen", "res" -> {
+                    val sub = args.firstOrNull()?.lowercase()
+                    when (sub) {
+                        "full", "fullscreen" -> {
+                            val next = !uiState.value.config.autoFullscreen
+                            setAutoFullscreen(next)
+                            appendTerminalLine("Auto Fullscreen: ${if (next) "ON" else "OFF"}", isHighlight = true)
+                        }
+                        null -> {
+                            val cfg = uiState.value.config
+                            appendTerminalLine("Display Mode: Landscape Locked", isHighlight = true)
+                            appendTerminalLine("  Preset: ${cfg.resolutionPreset.displayName}")
+                            appendTerminalLine("  Screen Width: ${(cfg.screenWidthPercent * 100).toInt()}%")
+                            appendTerminalLine("  UI Scale: ${String.format(Locale.US, "%.2fx", cfg.desktopScale)}")
+                            appendTerminalLine("  Auto Fullscreen: ${if (cfg.autoFullscreen) "ON" else "OFF"}")
+                        }
+                        else -> {
+                            val pct = sub.removeSuffix("%").toIntOrNull()
+                            if (pct != null && pct in 65..100) {
+                                setScreenWidthPercent(pct / 100f)
+                                appendTerminalLine("Screen width set to $pct%", isHighlight = true)
+                            } else {
+                                appendTerminalLine("Usage: screen [65-100 | full]", isError = true)
+                            }
+                        }
+                    }
                 }
                 "clear", "cls" -> {
                     workspaceDataFlow.update { it.copy(terminalLines = emptyList()) }

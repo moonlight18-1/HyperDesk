@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -52,7 +54,6 @@ import com.example.model.WindowMode
 import com.example.ui.theme.WindowCloseRed
 import com.example.ui.theme.WindowMaximizeGreen
 import com.example.ui.theme.WindowMinimizeAmber
-import kotlin.math.roundToInt
 
 @Composable
 fun PcWindowContainer(
@@ -119,11 +120,16 @@ fun PcWindowContainer(
                 )
                 .clip(RoundedCornerShape(cornerDp))
                 .border(1.dp, borderColor, RoundedCornerShape(cornerDp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onFocus
-                ),
+                .pointerInput(window.id) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Press) {
+                                onFocus()
+                            }
+                        }
+                    }
+                },
             color = surfaceBg
         ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -170,9 +176,16 @@ fun PcWindowContainer(
                             WindowCaptionIconButton(
                                 icon = Icons.Rounded.VerticalSplit,
                                 contentDescription = "Snap window left",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (window.windowMode == WindowMode.SNAP_LEFT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 onClick = { onSnap(WindowMode.SNAP_LEFT) },
                                 tag = "snap_left_${window.id}"
+                            )
+                            WindowCaptionIconButton(
+                                icon = Icons.Rounded.VerticalSplit,
+                                contentDescription = "Snap window right",
+                                tint = if (window.windowMode == WindowMode.SNAP_RIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                onClick = { onSnap(WindowMode.SNAP_RIGHT) },
+                                tag = "snap_right_${window.id}"
                             )
                         }
                         WindowCircleButton(

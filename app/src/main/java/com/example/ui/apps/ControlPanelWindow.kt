@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -49,20 +50,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.AccentPreset
 import com.example.model.DesktopConfig
+import com.example.model.DisplayResolutionPreset
 import com.example.model.IconSizePreset
 import com.example.model.SystemTelemetry
 import com.example.model.TaskbarAlignment
 import com.example.model.TaskbarPosition
 import com.example.model.WallpaperPreset
+import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.toColor
+import java.util.Locale
 
 private enum class SettingsTab(val label: String) {
     PERSONALIZATION("Personalization"),
+    DISPLAY("Display & Screen"),
     TASKBAR("Taskbar & Icons"),
     SYSTEM("System & Launcher")
 }
@@ -78,6 +85,10 @@ fun ControlPanelWindow(
     onSetWallpaperDimAlpha: (Float) -> Unit,
     onSetGlassOpacity: (Float) -> Unit,
     onSetWindowCornerRadius: (Int) -> Unit,
+    onSetAutoFullscreen: (Boolean) -> Unit,
+    onSetScreenWidthPercent: (Float) -> Unit,
+    onSetDesktopScale: (Float) -> Unit,
+    onSetResolutionPreset: (DisplayResolutionPreset) -> Unit,
     onSetTaskbarAlignment: (TaskbarAlignment) -> Unit,
     onSetTaskbarPosition: (TaskbarPosition) -> Unit,
     onSetIconSizePreset: (IconSizePreset) -> Unit,
@@ -91,6 +102,8 @@ fun ControlPanelWindow(
 ) {
     var activeTab by remember { mutableStateOf(SettingsTab.PERSONALIZATION) }
     var userNameInput by remember(config.userName) { mutableStateOf(config.userName) }
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -121,8 +134,10 @@ fun ControlPanelWindow(
         Spacer(modifier = Modifier.height(10.dp))
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .weight(1f)
+                .testTag("settings_list")
         ) {
             when (activeTab) {
                 SettingsTab.PERSONALIZATION -> {
@@ -238,6 +253,136 @@ fun ControlPanelWindow(
                                 value = config.windowCornerRadiusDp.toFloat(),
                                 onValueChange = { onSetWindowCornerRadius(it.toInt()) },
                                 valueRange = 4f..24f
+                            )
+                        }
+                    }
+                }
+
+                SettingsTab.DISPLAY -> {
+                    item {
+                        SettingsSectionCard(title = "Landscape & Automatic Fullscreen") {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DesktopWindows,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Display Orientation: Landscape Locked (Sensor)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SettingsToggleRow(
+                                title = "Automatic Fullscreen",
+                                subtitle = "Hide Android status & navigation bars across the desktop",
+                                checked = config.autoFullscreen,
+                                onCheckedChange = onSetAutoFullscreen,
+                                switchTag = "switch_auto_fullscreen"
+                            )
+                        }
+                    }
+
+                    item {
+                        SettingsSectionCard(title = "Screen Width Adjustment") {
+                            val pct = (config.screenWidthPercent * 100).toInt()
+                            Text(
+                                text = "Active Display Width: $pct%",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                text = "Narrow or widen the desktop viewport to match ultrawide or compact screens",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                            ) {
+                                listOf(100, 92, 85, 75, 65).forEach { presetPct ->
+                                    val value = presetPct / 100f
+                                    FilterChip(
+                                        selected = kotlin.math.abs(config.screenWidthPercent - value) < 0.02f,
+                                        onClick = { onSetScreenWidthPercent(value) },
+                                        label = { Text(if (presetPct == 100) "100% Full" else "$presetPct%") },
+                                        modifier = Modifier.testTag("width_preset_$presetPct")
+                                    )
+                                }
+                            }
+                            Slider(
+                                value = config.screenWidthPercent,
+                                onValueChange = onSetScreenWidthPercent,
+                                valueRange = 0.65f..1.0f,
+                                modifier = Modifier.testTag("slider_screen_width")
+                            )
+                        }
+                    }
+
+                    item {
+                        SettingsSectionCard(title = "Virtual Resolution & UI Scale") {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                            ) {
+                                DisplayResolutionPreset.entries.forEach { preset ->
+                                    FilterChip(
+                                        selected = config.resolutionPreset == preset,
+                                        onClick = { onSetResolutionPreset(preset) },
+                                        label = { Text(preset.displayName) },
+                                        modifier = Modifier.testTag("res_preset_${preset.name}")
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = config.resolutionPreset.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Custom UI Scale (${String.format(Locale.US, "%.2fx", config.desktopScale)})",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Slider(
+                                value = config.desktopScale,
+                                onValueChange = onSetDesktopScale,
+                                valueRange = 0.65f..1.35f,
+                                modifier = Modifier.testTag("slider_desktop_scale")
+                            )
+                        }
+                    }
+
+                    item {
+                        SettingsSectionCard(title = "Live Viewport Metrics") {
+                            val effectiveWidthDp = (configuration.screenWidthDp * config.screenWidthPercent).toInt()
+                            val effectiveHeightDp = configuration.screenHeightDp
+                            Text(
+                                text = "Viewport: ${effectiveWidthDp}dp x ${effectiveHeightDp}dp • Density ${String.format(Locale.US, "%.2f", density.density)}x",
+                                fontFamily = JetBrainsMonoFamily,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Fullscreen: ${if (config.autoFullscreen) "Immersive Auto" else "System Bars Visible"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -422,7 +567,8 @@ private fun SettingsToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchTag: String? = null
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -439,6 +585,10 @@ private fun SettingsToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = if (switchTag != null) Modifier.testTag(switchTag) else Modifier
+        )
     }
 }

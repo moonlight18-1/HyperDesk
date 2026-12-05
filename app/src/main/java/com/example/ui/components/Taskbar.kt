@@ -10,13 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -98,10 +102,13 @@ fun DesktopTaskbar(
     }
 
     val topFocusedWindowId = windows.filter { !it.isMinimized }.maxByOrNull { it.zIndex }?.id
-    val insetModifier = if (config.taskbarPosition == TaskbarPosition.BOTTOM) {
-        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-    } else {
-        Modifier.windowInsetsPadding(WindowInsets.statusBars)
+    val horizontalCutout = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+    val insetModifier = when {
+        config.autoFullscreen -> Modifier.windowInsetsPadding(horizontalCutout)
+        config.taskbarPosition == TaskbarPosition.BOTTOM ->
+            Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(horizontalCutout))
+        else ->
+            Modifier.windowInsetsPadding(WindowInsets.statusBars.union(horizontalCutout))
     }
 
     Surface(
@@ -115,7 +122,7 @@ fun DesktopTaskbar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(52.dp)
                 .border(
                     width = 0.5.dp,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
